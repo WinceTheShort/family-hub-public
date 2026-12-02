@@ -1,0 +1,60 @@
+# --- Claude Code ---
+# Per-machine / per-user state. Shared config (.claude/settings.json,
+# .claude/agents/, .claude/commands/, .claude/skills/, CLAUDE.md) stays tracked
+# so the knowledge bank can be committed.
+.claude/settings.local.json
+.claude/*.local.json
+CLAUDE.local.md
+
+# Session scratch data Claude Code writes locally
+.claude/todos/
+.claude/projects/
+.claude/history.jsonl
+.claude/shell-snapshots/
+.claude/statsig/
+.claude/logs/
+.claude/ide/
+.claude/plugins/
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment variables (secrets)
+.env
+.env.*
+!.env.example
+# The Cloudflare token and the domain, for Caddy.
+caddy.env
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Test coverage
+coverage/
+
+# Vite cache
+.vite/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+
+# App storage in development (database)
+.app-data/
+
+# Test data
+.dev-data/

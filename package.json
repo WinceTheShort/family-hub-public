@@ -1,0 +1,53 @@
+{
+  "name": "family-hub",
+  "version": "1.0.0",
+  "description": "A web app for a small home server with filesharing, media streaming, and planning functionalities",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "build": "npm run build -w shared && npm run build -w server && npm run build -w web",
+    "predev": "npm run build -w shared",
+    "dev": "concurrently -n shared,web,api \"npm run dev -w shared\" \"npm run dev -w web\" \"npm run dev -w server\"",
+    "lint": "prettier --check . && eslint .",
+    "format": "prettier --write .",
+    "pretest": "npm run build -w shared",
+    "test": "npm test -w server",
+    "user": "npm run user -w server --"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/WinceTheShort/family-hub.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/WinceTheShort/family-hub/issues"
+  },
+  "homepage": "https://github.com/WinceTheShort/family-hub#readme",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.0.6",
+    "eslint": "^10.13.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "globals": "^17.13.0",
+    "prettier": "3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.0"
+  },
+  "allowScripts": {
+    "fsevents": false
+  },
+  "engines": {
+    "node": ">=24.7.0"
+  }
+}

@@ -1,0 +1,104 @@
+# Runs Family Hub on the home server. See "Running with Docker" in the README.
+# DATA_PATH and LAN_ADDRESS come from .env, which isn't in Git: see .env.example.
+name: family-hub
+
+services:
+  app:
+    build: .
+    image: family-hub
+    # The identity that owns the family's files.
+    user: '1000:2000'
+    # Also starts it after a reboot, unless you stopped it.
+    restart: unless-stopped
+    # The most memory the app may use, the vips programs that make thumbnails
+    # included, so that a huge picture can't take the server's memory. The same
+    # number twice means no swap on top of it. When it's full, Linux stops a
+    # process in this container, usually the biggest one.
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    # The app logs every request. Without a limit, Docker keeps all of it on the
+    # system disk. When the third file is full, the oldest is deleted.
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    ports:
+      # Only the server itself can reach it. Other devices come in through
+      # Caddy below, which adds HTTPS.
+      - '127.0.0.1:${APP_PORT:-3000}:3000'
+    environment:
+      # The app shows a warning instead of the files if this file is missing
+      # from the top of the data disk.
+      DATA_MARKER: .family-hub-disk
+      # Whose X-Forwarded-* headers are believed: only Caddy's, at its address on
+      # the network below. What the server itself sends to the port above comes
+      # from the network's gateway, which isn't believed. `tailscale serve` would
+      # need it added: see the README.
+      TRUST_PROXY: 172.16.30.2
+    volumes:
+      # The family's files, which the app can only read.
+      - type: bind
+        source: ${DATA_PATH:?Set DATA_PATH in .env, see .env.example}
+        target: /data
+        read_only: true
+        bind:
+          # If the folder isn't there, fail instead of creating it.
+          create_host_path: false
+          # Don't add "propagation: rslave" to see a disk that's mounted later:
+          # that disk could be written to. Restart the app instead.
+      # The database and thumbnails. On the system disk, so that logging in
+      # works without the data disk.
+      - app-data:/app-data
+
+  # HTTPS under the family's own domain. See deploy/caddy/Caddyfile.
+  caddy:
+    build: ./deploy/caddy
+    image: family-hub-caddy
+    restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 256m
+    logging: *logging
+    ports:
+      # Only on the server's LAN address, not its others, IPv6 included. The
+      # router must keep giving the server this one, and the server has to be
+      # allowed to use it before it has it: see the README.
+      # Port 80 only sends browsers on to HTTPS.
+      - '${LAN_ADDRESS:?Set LAN_ADDRESS in .env, see .env.example}:443:443'
+      - '${LAN_ADDRESS:?Set LAN_ADDRESS in .env, see .env.example}:80:80'
+    # The domain and the Cloudflare token. Not in Git: see the README. Without
+    # this file, `docker compose` commands fail.
+    env_file: caddy.env
+    # Where Caddy looks up internet names, which it needs for certificates.
+    # Without this it uses the server's, and has none if it started before the
+    # server had a network. "app" is still found.
+    dns:
+      - 1.1.1.1
+      - 1.0.0.1
+    volumes:
+      # The certificates and their keys. Keep it, so that rebuilding doesn't ask
+      # for new certificates, which are limited in number.
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      default:
+        # Fixed, because TRUST_PROXY above names it.
+        ipv4_address: 172.16.30.2
+
+networks:
+  default:
+    ipam:
+      config:
+        # Fixed, because Docker may pick other addresses when it makes the
+        # network again, and TRUST_PROXY above has to match. If Docker says the
+        # range overlaps another, change every 172.16.30 address in this file.
+        - subnet: 172.16.30.0/24
+          gateway: 172.16.30.1
+          # Docker picks the other containers' addresses from this part only,
+          # so none of them can take Caddy's.
+          ip_range: 172.16.30.128/25
+
+volumes:
+  app-data:
+  caddy-data:
+  caddy-config:

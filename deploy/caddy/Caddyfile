@@ -1,0 +1,27 @@
+# Caddy gives the app HTTPS under your own domain, and passes requests on to it.
+# The settings in {$...} and {env...} come from caddy.env (see the README).
+# This file is copied into the image, so rebuild after changing it.
+{
+	# HTTP/3 would need UDP port 443 too, which compose.yaml doesn't publish.
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$APP_DOMAIN} {
+	tls {
+		# One certificate service only: the one in caddy.env.
+		issuer acme {
+			dir {$ACME_DIRECTORY}
+			# Proves that the domain is yours by adding a DNS record.
+			dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+			# Where Caddy checks that the record can be seen. The home router
+			# might still remember that there was none.
+			resolvers 1.1.1.1
+		}
+	}
+
+	# Caddy keeps the address the browser used, and sets the X-Forwarded-*
+	# headers itself, replacing any that a device sends.
+	reverse_proxy app:3000
+}

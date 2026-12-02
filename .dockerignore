@@ -1,0 +1,15 @@
+# Only what's listed here can get into the image. The repository folder also
+# holds things that mustn't, such as development data.
+*
+
+!package.json
+!package-lock.json
+!shared
+!server
+!web
+
+# And nothing of these, inside what's listed.
+**/node_modules
+**/dist
+**/.*
+server/dev.env
